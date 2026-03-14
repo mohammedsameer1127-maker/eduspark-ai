@@ -248,12 +248,27 @@ The frontend connects to a Python AI backend. The default URL is `http://192.168
 
 ## AI Models
 
-| Model | Role | Status Key |
+All models run **locally** via Ollama or Python packages — no cloud API keys required.
+
+| Model | Type | Role |
 |---|---|---|
-| **Ollama (LLM)** | Core language model for generating insights and activities | `Ollama (LLM)` |
-| **Whisper (Speech-to-Text)** | Transcribes uploaded audio files (.mp3, .wav, .m4a) | `Whisper (Speech-to-Text)` |
-| **NLLB (Translation)** | Translates non-English observations before analysis | `NLLB (Translation)` |
-| **Tesseract (OCR)** | Extracts text from uploaded images and PDFs | `Tesseract (OCR)` |
+| **llama3:latest** | Ollama LLM | Core language model — generates structured insights and activity suggestions from observation text |
+| **llava:latest** | Ollama Vision | Image analysis — describes classroom images and transcribes visible text (replaces Tesseract OCR) |
+| **nomic-embed-text:latest** | Ollama Embedding | Text embeddings for semantic similarity and future retrieval features |
+| **Whisper (base)** | Local Python | Speech-to-text — transcribes uploaded audio files (.mp3, .wav, .m4a) on the Submit Observation page |
+| **NLLB-200 (facebook/nllb-200-distilled-600M)** | Local Python | Translation — converts Arabic, French, or Spanish observations to English before LLM analysis |
+
+### Pull the Ollama models
+
+```sh
+ollama pull llama3:latest
+ollama pull llava:latest
+ollama pull nomic-embed-text:latest
+```
+
+### Model Status page
+
+The `/status` page polls `GET /health` every 10 seconds and shows a live card for each model. A model card turns **green (Online)** only when the model is confirmed pulled and reachable — no fake "available" defaults.
 
 ---
 
@@ -262,6 +277,8 @@ The frontend connects to a Python AI backend. The default URL is `http://192.168
 ### Prerequisites
 
 - **Node.js** ≥ 20 and **npm** ≥ 10 ([download](https://nodejs.org/))
+- **Python** ≥ 3.10
+- **Ollama** running locally with the three models pulled (see [AI Models](#ai-models))
 - A running EduSpark AI backend server (or use demo/fallback mode without one)
 
 ### Installation
@@ -375,9 +392,10 @@ For production hosting, serve the `dist/` folder with any static file server (Ng
 
 | Problem | Cause | Fix |
 |---|---|---|
-| Blank page on load | Missing `react-dropzone` dependency (was not installed) | Run `npm install` — `react-dropzone` is now listed in `package.json` |
+| Model card shows Offline | Model not pulled in Ollama | Run `ollama pull llama3:latest`, `ollama pull llava:latest`, `ollama pull nomic-embed-text:latest` |
+| Blank page on load | Missing `react-dropzone` dependency | Run `npm install` |
 | Build fails with "cannot resolve react-dropzone" | Same as above | `npm install react-dropzone --legacy-peer-deps` |
 | Port 8080 already in use | Another Vite / Node process is running | Stop the old process or run `npm run dev -- --port 8081` |
 | "Could not reach the AI server" toast | Backend is offline or URL is wrong | Check the API URL in Settings; app will show demo data as fallback |
-| Model Status shows "Demo mode" | Backend `/health` endpoint unreachable | Start the Python backend and verify network connectivity |
+| Model Status shows all Offline | Backend `/health` endpoint unreachable | Start the Python backend and verify Ollama is running |
 | `npm install` peer dependency error | `vite@8` is newer than some plugin peer ranges | Add `--legacy-peer-deps` flag: `npm install --legacy-peer-deps` |

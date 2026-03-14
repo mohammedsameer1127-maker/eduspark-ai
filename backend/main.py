@@ -14,6 +14,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from api.routes import router
+from database.db import engine
+from database.models import Base
 
 # ---------------------------------------------------------------------------
 # Logging
@@ -34,6 +36,7 @@ async def lifespan(app: FastAPI):
     logger.info("  EduSpark AI backend starting …")
     logger.info("  Docs:  http://localhost:8000/docs")
     logger.info("═══════════════════════════════════════════════")
+    Base.metadata.create_all(bind=engine)
     yield
 
 # ---------------------------------------------------------------------------

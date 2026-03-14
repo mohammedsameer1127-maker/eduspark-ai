@@ -10,7 +10,7 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-# Lazy singleton ─ loaded once, reused thereafter
+# Lazy singleton — loaded once, reused thereafter
 _whisper_model = None
 _model_load_error: str | None = None
 
@@ -26,7 +26,7 @@ def _get_model():
         raise RuntimeError(_model_load_error)
 
     try:
-        import whisper  # noqa: local import to keep startup fast
+        import whisper
         from core.config import WHISPER_MODEL_SIZE
 
         logger.info("Loading Whisper model '%s' …", WHISPER_MODEL_SIZE)
@@ -40,21 +40,44 @@ def _get_model():
 
 
 def is_whisper_available() -> bool:
-    """Check whether whisper can be imported (not necessarily loaded yet)."""
+    """Check whether whisper package and ffmpeg are both available."""
     try:
         import whisper  # noqa
-        return True
-    except ImportError:
+        # Also verify ffmpeg is on PATH (required by whisper for audio decoding)
+        import subprocess
+        result = subprocess.run(
+            ["ffmpeg", "-version"],
+            capture_output=True,
+            timeout=5,
+        )
+        return result.returncode == 0
+    except Exception:
         return False
 
 
 def transcribe(audio_path: str | Path) -> str:
     """
     Transcribe an audio file and return the text.
+    Uses fp16=False to avoid half-precision errors on CPU.
     """
     model = _get_model()
     logger.info("Transcribing %s …", audio_path)
-    result = model.transcribe(str(audio_path))
+    try:
+        # fp16=False is required when running on CPU (no CUDA)
+        result = model.transcribe(str(audio_path), fp16=False)
+    except Exception as exc:
+        # Provide a clear error message for missing ffmpeg
+        if "ffmpeg" in str(exc).lower() or "No such file" in str(exc):
+            raise RuntimeError(
+                "ffmpeg is not installed or not on PATH. "
+                "Install it from https://ffmpeg.org/download.html and add it to your PATH."
+            ) from exc
+        raise
     text: str = result.get("text", "").strip()
+    if not text:
+        raise ValueError(
+            "Whisper could not extract any speech from the audio file. "
+            "Please check the file is a valid audio recording with audible speech."
+        )
     logger.info("Transcription complete (%d chars).", len(text))
     return text

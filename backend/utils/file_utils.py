@@ -13,12 +13,13 @@ from core.config import (
     AUDIO_EXTENSIONS,
     IMAGE_EXTENSIONS,
     PDF_EXTENSIONS,
+    TEXT_EXTENSIONS,
     UPLOAD_DIR,
 )
 
 
 def detect_file_type(filename: str) -> str:
-    """Return one of 'audio', 'image', 'pdf', or 'unknown'."""
+    """Return one of 'audio', 'image', 'pdf', 'text', or 'unknown'."""
     suffix = Path(filename).suffix.lower()
     if suffix in AUDIO_EXTENSIONS:
         return "audio"
@@ -26,6 +27,8 @@ def detect_file_type(filename: str) -> str:
         return "image"
     if suffix in PDF_EXTENSIONS:
         return "pdf"
+    if suffix in TEXT_EXTENSIONS:
+        return "text"
     return "unknown"
 
 
@@ -41,9 +44,24 @@ async def save_upload(upload: UploadFile) -> Path:
     return dest
 
 
+async def save_uploads(files: list[UploadFile]) -> list[Path]:
+    """Save multiple uploaded files and return their paths."""
+    paths: list[Path] = []
+    for f in files:
+        if f.filename:
+            paths.append(await save_upload(f))
+    return paths
+
+
 def cleanup_file(path: Path) -> None:
     """Silently remove a file if it exists."""
     try:
         path.unlink(missing_ok=True)
     except OSError:
         pass
+
+
+def cleanup_files(paths: list[Path]) -> None:
+    """Silently remove a list of files."""
+    for p in paths:
+        cleanup_file(p)

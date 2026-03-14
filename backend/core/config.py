@@ -18,8 +18,10 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 # ---------------------------------------------------------------------------
 OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 OLLAMA_GENERATE_URL: str = f"{OLLAMA_BASE_URL}/api/generate"
+OLLAMA_EMBED_URL: str = f"{OLLAMA_BASE_URL}/api/embeddings"
 OLLAMA_LLM_MODEL: str = os.getenv("OLLAMA_LLM_MODEL", "llama3:latest")
-OLLAMA_VISION_MODEL: str = os.getenv("OLLAMA_VISION_MODEL", "llava")
+OLLAMA_VISION_MODEL: str = os.getenv("OLLAMA_VISION_MODEL", "llava:latest")
+OLLAMA_EMBED_MODEL: str = os.getenv("OLLAMA_EMBED_MODEL", "nomic-embed-text:latest")
 
 # ---------------------------------------------------------------------------
 # Whisper
@@ -36,23 +38,26 @@ NLLB_MODEL_NAME: str = os.getenv(
 # Map the short language codes used by the frontend to NLLB flores-200 codes
 NLLB_LANG_MAP: dict[str, str] = {
     "en": "eng_Latn",
+    "ta": "tam_Taml",
     "ar": "arb_Arab",
     "fr": "fra_Latn",
     "es": "spa_Latn",
 }
 
+
 # ---------------------------------------------------------------------------
-# Tesseract OCR
+# Chunking / RAG
 # ---------------------------------------------------------------------------
-# On Windows the default installer path; override with env var if different.
-TESSERACT_CMD: str = os.getenv(
-    "TESSERACT_CMD",
-    r"C:\Program Files\Tesseract-OCR\tesseract.exe",
-)
+CHUNK_SIZE: int = int(os.getenv("CHUNK_SIZE", "1000"))        # chars per chunk
+CHUNK_OVERLAP: int = int(os.getenv("CHUNK_OVERLAP", "200"))   # overlap chars
+RAG_TOP_K: int = int(os.getenv("RAG_TOP_K", "4"))             # chunks to retrieve
+RAG_CHAR_THRESHOLD: int = int(os.getenv("RAG_CHAR_THRESHOLD", "3000"))  # skip RAG below this
+
 
 # ---------------------------------------------------------------------------
 # Supported file extensions
 # ---------------------------------------------------------------------------
-AUDIO_EXTENSIONS: set[str] = {".mp3", ".wav", ".m4a", ".ogg", ".flac"}
-IMAGE_EXTENSIONS: set[str] = {".png", ".jpg", ".jpeg", ".bmp", ".tiff"}
+AUDIO_EXTENSIONS: set[str] = {".mp3", ".wav", ".m4a", ".ogg", ".flac", ".mp4"}
+IMAGE_EXTENSIONS: set[str] = {".png", ".jpg", ".jpeg", ".bmp", ".tiff", ".webp"}
 PDF_EXTENSIONS: set[str] = {".pdf"}
+TEXT_EXTENSIONS: set[str] = {".txt", ".text", ".md", ".csv"}

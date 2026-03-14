@@ -10,7 +10,7 @@ export const setBaseUrl = (url: string) => {
   localStorage.setItem("eduai_api_url", url);
 };
 
-const api = () => axios.create({ baseURL: getBaseUrl(), timeout: 30000 });
+const api = () => axios.create({ baseURL: getBaseUrl(), timeout: 180000 });
 
 export interface HealthResponse {
   status: string;
@@ -23,12 +23,14 @@ export interface AnalyzeRequest {
 }
 
 export interface InsightResult {
+  observation_type?: string;
   identified_issue: string;
   curriculum_topic: string;
   age_group: string;
   suggested_activity: string;
   required_materials: string[];
   activity_duration: string;
+  extracted_text?: string;
 }
 
 export const fetchHealth = async (): Promise<HealthResponse> => {
@@ -41,12 +43,22 @@ export const analyzeObservation = async (payload: AnalyzeRequest): Promise<Insig
   return data;
 };
 
-export const uploadFile = async (file: File, language?: string): Promise<InsightResult[]> => {
+export const uploadFiles = async (
+  files: File[],
+  language?: string,
+  text?: string,
+): Promise<InsightResult[]> => {
   const formData = new FormData();
-  formData.append("file", file);
+  files.forEach((f) => formData.append("files", f));
   if (language) formData.append("language", language);
+  if (text) formData.append("text", text);
   const { data } = await api().post("/teacher/upload", formData, {
     headers: { "Content-Type": "multipart/form-data" },
   });
   return data;
+};
+
+// Backward compat — single file helper
+export const uploadFile = async (file: File, language?: string): Promise<InsightResult[]> => {
+  return uploadFiles([file], language);
 };
